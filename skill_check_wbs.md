@@ -97,7 +97,7 @@ Mỗi mục dưới đây là một task cần có trong WBS, viết theo cùng 
     + add components resize canvas
 - đối với WBS cho project reskin/clone từ 1 game khác
     + nhóm asset cũ (images, fonts, spines) sang thư mục Old
-    + sửa tên scene, script
+    + sửa tên scene, script 
     + remove các phần không còn liên quan
     + chuyển đổi giữa landscape và portrait (nếu có)
 
