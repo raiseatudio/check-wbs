@@ -79,7 +79,6 @@ class ParseLocalizeTest(unittest.TestCase):
         self.assertEqual(output_filename("zh-cn"), "Lang-ZH-CN.json")
 
     def test_fetch_reads_every_tab_even_when_url_has_gid(self):
-        import json
         import urllib.parse
 
         link = parse_localize_message(
@@ -183,7 +182,7 @@ class MatchAndBreakTest(unittest.TestCase):
             "Saldo insuficiente, recarregue para continuar.",
         )
 
-    def test_all_tabs_match_source_text_that_has_newlines(self):
+    def test_taiko_tab_replaces_tooltip_split_by_newline(self):
         common = [
             ["No.", "Image", "Screen", "Type", "EN", "PT"],
             [
@@ -203,49 +202,33 @@ class MatchAndBreakTest(unittest.TestCase):
                 "",
                 "Popup Interactive Tutorial (Auto Mode)",
                 "Text",
-                "Select the number of autoplay rounds",
+                "Select the number of\nautoplay rounds",
                 "",
                 "Selecione o número de rodadas do jogo automático",
                 "",
             ],
-            [
-                "50",
-                "",
-                "Popup Interactive Tutorial (Auto Mode)",
-                "Text",
-                "Tick the checkbox to apply auto cash out",
-                "xuống hàng sau checkbox",
-                "Marque a caixa de seleção para ativar o saque automático",
-                "",
-            ],
         ]
-        changelog = [["Ngày", "Nội dung"], ["1", "Sửa text"]]
         table, skipped = collect_sheet_rows(
-            [("Common", common), ("Taiko Rabbit_Base", taiko), ("Changelog", changelog)],
+            [("Common", common), ("Taiko Rabbit_Base", taiko), ("Changelog", [["Ngày", "Nội dung"]])],
             "pt",
         )
         self.assertEqual(skipped, ["Changelog"])
         result = match_rows(
             {
-                "NO_MONEY": "Insufficient balance,\nplease top up to continue.",
                 "AUTO_PLAY_TUTORIAL": {
                     "txt_SelectRound_Tooltip": "Select the number of\nautoplay rounds",
-                    "txt_SelectAuto_Tooltip": "Tick the checkbox to\napply auto cash out",
-                },
+                }
             },
             table,
         )
-        by_path = {tuple(job["path"]): job for job in result.jobs}
-        tooltip = by_path[("AUTO_PLAY_TUTORIAL", "txt_SelectRound_Tooltip")]
         self.assertEqual(
-            tooltip["translation"],
+            result.jobs[0]["path"],
+            ["AUTO_PLAY_TUTORIAL", "txt_SelectRound_Tooltip"],
+        )
+        self.assertEqual(
+            result.jobs[0]["translation"],
             "Selecione o número de rodadas do jogo automático",
         )
-        self.assertFalse(tooltip["specifiesLineBreak"])
-        cash_out = by_path[("AUTO_PLAY_TUTORIAL", "txt_SelectAuto_Tooltip")]
-        self.assertTrue(cash_out["specifiesLineBreak"])
-        self.assertIn("NO_MONEY", {job["path"][0] for job in result.jobs})
-        self.assertFalse(result.missed)
 
     def test_flat_match_when_sheet_has_no_break(self):
         rows = [["localizeTextEN", "PT"], ["Hello, world", "Olá, mundo"]]

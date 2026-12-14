@@ -27,7 +27,7 @@ URL Google Sheet đứng sau nhãn `localize:`. Action đọc mọi tab trong fi
 So text cột `localizeTextEN` với từng chuỗi trong file gốc để xác định nội dung thay thế.
 
 - Khớp khi cùng chữ, kể cả hoa thường. `\n` hai ký tự và xuống hàng thật được coi là một kiểu. Khoảng trắng thừa trong một dòng được gom.
-- Không khớp theo từng dòng thì bỏ xuống hàng rồi so cả câu, ở mọi tab. `Select the number of\nautoplay rounds` khớp ô `Select the number of autoplay rounds` và gắn vào key `AUTO_PLAY_TUTORIAL.txt_SelectRound_Tooltip`.
+- Không khớp theo từng dòng thì bỏ xuống hàng rồi so cả câu, ở mọi tab. `Select the number of\nautoplay rounds` khớp ô `Select the number of autoplay rounds` và gắn vào `AUTO_PLAY_TUTORIAL.txt_SelectRound_Tooltip`.
 - Khớp thì thay chuỗi đó. Không khớp thì giữ nguyên chữ file gốc.
 - Ô dịch trống thì giữ nguyên.
 - Nhiều dòng sheet cùng `localizeTextEN` mà bản dịch khác nhau thì không thay chuỗi đó.
