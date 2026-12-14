@@ -1,0 +1,97 @@
+# Localize text
+
+Tài liệu này là bộ luật để cập nhật file localize từ Google Sheet **text localize**. Action đọc file này và đưa cho model. Sửa file này khi đổi cách dịch, xuống hàng, hoặc param.
+
+## Lệnh
+
+Commit có `[localize-XX]`. `localize` viết thường. XX là mã ngôn ngữ đích, ví dụ `pt`, `vi`, `zh-CN`. Hoa hay thường đều được; file kết quả và mã ngôn ngữ dùng chữ thường.
+
+Commit đó kèm đúng một file JSON gốc. File `Lang-XX.json` có sẵn trong commit không được lấy làm file gốc.
+
+URL Google Sheet đứng sau nhãn `localize:`. `gid` trong query hoặc `#gid=` chọn tab.
+
+```text
+[localize-pt] localize: https://docs.google.com/spreadsheets/d/1BAP3r1BWB74RhjSjbtPHsaBW2f8dJ6xmmsjFE1Yu1lI/edit?gid=870888970#gid=870888970
+```
+
+## Sheet
+
+- Cột `localizeTextEN` là tiếng Anh để so với file gốc.
+- Cột đích là `localizeText` + mã ngôn ngữ viết hoa, không dấu gạch. `pt` đọc cột `localizeTextPT`. `zh-CN` đọc cột `localizeTextZHCN`. Nếu không có cột đó thì dùng cột đúng bằng mã ngôn ngữ, ví dụ `PT`.
+- Cột ghi chú (note, ghi chú, xuống hàng, line break) chỉ chỗ ngắt dòng. Không chép câu ghi chú vào file game.
+
+## So khớp
+
+So text cột `localizeTextEN` với từng chuỗi trong file gốc để xác định nội dung thay thế.
+
+- Khớp khi cùng chữ, kể cả hoa thường. `\n` hai ký tự và xuống hàng thật được coi là một kiểu. Khoảng trắng thừa trong một dòng được gom.
+- Không khớp theo từng dòng thì thử khớp cả đoạn đã bỏ xuống hàng, chỉ khi còn đúng một dòng sheet.
+- Khớp thì thay chuỗi đó. Không khớp thì giữ nguyên chữ file gốc.
+- Ô dịch trống thì giữ nguyên.
+- Nhiều dòng sheet cùng `localizeTextEN` mà bản dịch khác nhau thì không thay chuỗi đó.
+
+## Xuống hàng
+
+`maxParagraph` là số ký tự của dòng dài nhất trong chuỗi file gốc, sau khi tách bằng xuống hàng thật. Đếm mọi ký tự Unicode, kể cả dấu, khoảng trắng và thẻ màu. Dùng số `maxParagraph` và `lineLengths` đã tính sẵn trong từng việc.
+
+- File dịch có chỉ định xuống hàng (`\n`, xuống hàng thật trong ô, hoặc chữ mô tả xuống hàng trong ô hay cột ghi chú: `xuống hàng`, `xuống dòng`, `ngắt dòng`, `line break`, `newline`) thì xuống hàng giống file dịch. Không chép câu mô tả vào text.
+- File dịch không đề cập xuống hàng thì dựa vào file gốc để xuống hàng: cùng số dòng, chỗ ngắt theo tỷ lệ độ dài từng dòng gốc, cắt ở khoảng trắng.
+- Đoạn text trên một hàng mới dài hơn text trên một hàng tương ứng thì lấy `maxParagraph` ra so. Nếu đoạn mới vẫn dài hơn `maxParagraph` thì xuống hàng lại, đồng thời thỏa hai điều kiện:
+  1. Chỗ xuống hàng có nghĩa với ngôn ngữ mới. Không cắt giữa một từ có dấu cách, giữa `{param}`, hoặc giữa thẻ màu.
+  2. Mỗi dòng ngắn hơn hoặc bằng `maxParagraph`, và gần `maxParagraph` nhất có thể mà vẫn đúng điều 1.
+- Ngôn ngữ không dùng dấu cách (tiếng Trung, Nhật, Hàn, Thái) vẫn phải ngắt cho tới khi mỗi dòng không dài hơn `maxParagraph`.
+- Một token không có dấu cách (một từ tiếng Bồ, một URL, một thẻ) dài hơn `maxParagraph` thì để nguyên token đó.
+
+Action tự xếp trước: có `\n` thì giữ chỗ ngắt đó; không có thì chia theo số dòng và độ dài dòng của file gốc; dòng còn dài hơn `maxParagraph` thì ngắt lại ở khoảng trắng cho sát `maxParagraph`. Model chỉ nhận chuỗi mà sau bước này vẫn còn dòng dài hơn `maxParagraph`, hoặc ghi chú mô tả chỗ ngắt bằng lời mà ô dịch không có ký tự xuống hàng. Nếu việc có `draft`, chỉ sửa chỗ ngắt cho có nghĩa hoặc chỗ đặt param, và không làm dòng nào dài hơn `maxParagraph`.
+
+Ví dụ file gốc:
+
+```text
+Insufficient balance,
+please top up to continue.
+```
+
+Dòng thứ hai dài 26 ký tự, nên `maxParagraph` là 26. Bản dịch không có xuống hàng mà dài hơn 26 thì phải ngắt lại cho mỗi dòng không quá 26 và sát 26. Bản dịch đã có `\n` và mỗi dòng không quá 26 thì giữ đúng chỗ ngắt của bản dịch.
+
+## Param
+
+Param đổi trong file dịch thì cập nhật lại để bản dịch không đổi ngữ nghĩa. Tên param trong file kết quả phải là token của file gốc, vì game thay đúng các token đó. Thứ tự token được đảo nếu ngữ pháp ngôn ngữ mới cần đảo. Không thêm, không bớt, không đổi tên.
+
+File gốc: `You get {round} times at {value}`
+
+Ô dịch: `Você ganha {rodadas} vezes em {valor}`
+
+Kết quả: `Você ganha {round} vezes em {value}`
+
+File gốc có param mà ô dịch chưa có thì thêm param đó vào câu dịch, giữ nghĩa tiếng đích. Ví dụ file gốc thêm `{value}` thì câu `Você ganha {round} vezes` thành `Você ganha {round} vezes em {value}`.
+
+Thẻ màu bọc param trong file gốc phải còn nguyên ở kết quả, bọc đúng param đó. Ví dụ `<color=bc0b36>{multiplier}</color>` giữ cả thẻ lẫn `{multiplier}`.
+
+Cùng số param thì Action đổi tên theo thứ tự xuất hiện trong file gốc. Khác số lượng thì model đặt lại param cho đúng nghĩa.
+
+## Kết quả
+
+- Giữ nguyên cấu trúc key của file gốc, kể cả object lồng nhau. Chỉ thay chuỗi đã khớp.
+- Ghi file `Lang-XX.json` cùng thư mục với file gốc. `[localize-pt]` ra `Lang-pt.json`.
+- Commit mới có message `localize: Lang-XX.json`. Message này không chứa `[localize-XX]`, để Action không chạy lại.
+- Webhook Discord nhận các đoạn đã cập nhật. Mỗi đoạn là một key và text, xuống hàng viết bằng `\n`.
+
+## JSON model phải trả
+
+Chỉ trả một object:
+
+```json
+{"items":[{"path":["txtPromotion","oneTime"],"text":"dòng 1\ndòng 2"}]}
+```
+
+`path` là mảng tên key, trùng danh sách việc được gửi. `text` là bản dịch sau khi đã xử lý xuống hàng và param. Không markdown, không giải thích.
+
+## Kiểm tra cứng
+
+Action từ chối bản dịch, rồi đưa lỗi cho model sửa, khi:
+
+- tập `{param}` khác file gốc
+- mất thẻ màu đang bọc param trong file gốc
+- một dòng dài hơn `maxParagraph` và vẫn tách được (có dấu cách, hoặc là câu tiếng Trung, Nhật, Hàn, Thái)
+
+Nghĩa của câu và chỗ ngắt hợp lý là việc của model theo các mục trên.

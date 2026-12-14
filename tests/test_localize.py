@@ -1,0 +1,242 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+
+from check_wbs import parse_commit_message, rows_to_csv
+from localize_text import (
+    apply_translations,
+    checked_mapping,
+    choose_source,
+    draft_translation,
+    match_strings,
+    max_paragraph,
+    parse_localize_message,
+    parse_model_json,
+    render_report,
+    resolve_jobs,
+    specifies_line_break,
+    validate_translation,
+    MatchResult,
+)
+
+
+URL = (
+    "https://docs.google.com/spreadsheets/d/1BAP3r1BWB74RhjSjbtPHsaBW2f8dJ6xmmsjFE1Yu1lI"
+    "/edit?gid=870888970#gid=870888970"
+)
+
+
+class ParseLocalizeTest(unittest.TestCase):
+    def test_example_commit(self):
+        request = parse_localize_message(f"[localize-pt] localize: {URL}")
+        self.assertEqual(request.lang, "pt")
+        self.assertEqual(request.error, "")
+        self.assertEqual(request.link.spreadsheet_id, "1BAP3r1BWB74RhjSjbtPHsaBW2f8dJ6xmmsjFE1Yu1lI")
+        self.assertEqual(request.link.gid, "870888970")
+
+    def test_marker_case_is_lowered(self):
+        request = parse_localize_message(f"[Localize-PT] localize: {URL}")
+        self.assertEqual(request.lang, "pt")
+
+    def test_missing_url(self):
+        request = parse_localize_message("[localize-pt] cập nhật text")
+        self.assertEqual(request.lang, "pt")
+        self.assertIsNone(request.link)
+        self.assertIn("localize:", request.error)
+
+    def test_two_markers(self):
+        message = f"[localize-pt] localize: {URL}\n[localize-vi] localize: {URL}"
+        request = parse_localize_message(message)
+        self.assertIn("hơn một", request.error)
+
+    def test_check_command_is_not_localize(self):
+        request = parse_localize_message("[check-wbs] wbs: https://docs.google.com/spreadsheets/d/abc/edit")
+        self.assertEqual(request.lang, "")
+        self.assertFalse(parse_commit_message(f"[localize-pt] localize: {URL}").requested)
+
+    def test_choose_source_prefers_lang_file_and_skips_output(self):
+        chosen, error = choose_source(["game/LangEn2989.json", "game/Lang-pt.json", "package.json"])
+        self.assertEqual(error, "")
+        self.assertEqual(chosen, "game/LangEn2989.json")
+
+    def test_choose_source_rejects_many_files(self):
+        _chosen, error = choose_source(["LangEn.json", "LangVi.json"])
+        self.assertIn("hơn một", error)
+
+    def test_choose_source_rejects_output_only(self):
+        _chosen, error = choose_source(["Lang-pt.json", "package.json"])
+        self.assertIn("JSON gốc", error)
+
+
+class MatchAndBreakTest(unittest.TestCase):
+    def test_max_paragraph_uses_the_longest_source_line(self):
+        self.assertEqual(max_paragraph("Insufficient balance,\nplease top up to continue."), 26)
+        self.assertEqual(max_paragraph("MAX"), 3)
+
+    def test_break_signals(self):
+        self.assertTrue(specifies_line_break("a\\nb", ""))
+        self.assertTrue(specifies_line_break("a\nb", ""))
+        self.assertFalse(specifies_line_break("hello", ""))
+        self.assertTrue(specifies_line_break("hello", "xuống hàng sau hello"))
+
+    def test_exact_nested_and_flat_match(self):
+        tree = {
+            "NO_MONEY": "Insufficient balance,\nplease top up to continue.",
+            "TEXT_MAX": "MAX",
+            "txtPromotion": {"oneTime": "You get {round} at {value}"},
+        }
+        rows = [
+            ["key", "localizeTextEN", "localizeTextPT", "note"],
+            ["1", "Insufficient balance,\nplease top up to continue.", "Saldo\\ninsuficiente", ""],
+            ["2", "You get {round} at {value}", "Você ganha {rodadas} em {valor}", ""],
+            ["3", "Only on sheet", "Só na folha", ""],
+        ]
+        result = match_strings(tree, rows, "pt")
+        self.assertEqual(
+            [job["path"] for job in result.jobs],
+            [["NO_MONEY"], ["txtPromotion", "oneTime"]],
+        )
+        self.assertEqual(result.jobs[0]["maxParagraph"], 26)
+        self.assertTrue(result.jobs[0]["specifiesLineBreak"])
+        self.assertFalse(result.jobs[1]["specifiesLineBreak"])
+        self.assertEqual(result.missed, ["TEXT_MAX"])
+        self.assertIn("Only on sheet", result.unused[0])
+
+    def test_flat_match_when_sheet_has_no_break(self):
+        rows = [["localizeTextEN", "PT"], ["Hello, world", "Olá, mundo"]]
+        result = match_strings({"A": "Hello,\nworld"}, rows, "pt")
+        self.assertEqual(result.jobs[0]["translation"], "Olá, mundo")
+
+    def test_conflict_blank_and_same_translation(self):
+        conflict = match_strings(
+            {"A": "Hello"},
+            [["localizeTextEN", "localizeTextPT"], ["Hello", "Olá"], ["Hello", "Oi"]],
+            "pt",
+        )
+        self.assertEqual(conflict.jobs, [])
+        self.assertEqual(conflict.conflicts, ["A"])
+        blank = match_strings(
+            {"A": "Hello"},
+            [["localizeTextEN", "localizeTextPT"], ["Hello", "  "]],
+            "pt",
+        )
+        self.assertEqual(blank.blanks, ["A"])
+        same = match_strings(
+            {"A": "Hello"},
+            [["localizeTextEN", "localizeTextPT"], ["Hello", "Olá"], ["Hello", "Olá"]],
+            "pt",
+        )
+        self.assertEqual(same.jobs[0]["translation"], "Olá")
+
+    def test_title_row_and_missing_column(self):
+        result = match_strings(
+            {"A": "Hello"},
+            [["Text localize"], ["localizeTextEN", "localizeTextPT"], ["Hello", "Olá"]],
+            "pt",
+        )
+        self.assertEqual(result.jobs[0]["translation"], "Olá")
+        with self.assertRaises(ValueError):
+            match_strings({"A": "Hello"}, [["foo", "bar"]], "pt")
+
+    def test_csv_roundtrip_keeps_breaks(self):
+        raw = [["localizeTextEN", "localizeTextPT"], ["Line one\nLine two", "Um\\nDois"]]
+        parsed = list(__import__("csv").reader(__import__("io").StringIO(rows_to_csv(raw))))
+        result = match_strings({"K": "Line one\nLine two"}, parsed, "pt")
+        self.assertTrue(result.jobs[0]["specifiesLineBreak"])
+        self.assertIn("\n", result.jobs[0]["translation"])
+
+
+class DraftTest(unittest.TestCase):
+    def test_keeps_explicit_breaks_and_renames_params_in_order(self):
+        source = "You get {round} times for free,\nat {value} today please"
+        text, needs_model = draft_translation(source, "Você ganha {rodadas}\\nem {valor}", "")
+        self.assertFalse(needs_model)
+        self.assertEqual(text, "Você ganha {round}\nem {value}")
+
+    def test_follows_source_lines_when_translation_has_no_break(self):
+        text, needs_model = draft_translation("Hello,\nworld", "Olá mundo", "")
+        self.assertFalse(needs_model)
+        self.assertEqual(text, "Olá\nmundo")
+
+    def test_reflow_when_a_line_exceeds_max_paragraph(self):
+        text, needs_model = draft_translation("Hello", "Olá mundo aqui", "")
+        self.assertTrue(needs_model)
+        self.assertEqual(text, "Olá\nmundo\naqui")
+        self.assertFalse(validate_translation("Hello", text, 5))
+
+    def test_different_param_count_needs_the_model(self):
+        text, needs_model = draft_translation("You get {round} at {value}", "Você ganha {round}", "")
+        self.assertTrue(needs_model)
+        self.assertIsNone(text)
+
+    def test_restores_color_around_the_source_param(self):
+        source = "Go <color=bc0b36>{multiplier}</color> now please stay"
+        text, needs_model = draft_translation(source, "Vai {multiplier} agora", "")
+        self.assertFalse(needs_model)
+        self.assertEqual(text, "Vai <color=bc0b36>{multiplier}</color> agora")
+
+    def test_resolve_skips_model_when_the_draft_is_final(self):
+        ready, pending = resolve_jobs(
+            [
+                {
+                    "path": ["A"],
+                    "source": "Hello,\nworld",
+                    "translation": "Olá mundo",
+                    "note": "",
+                    "maxParagraph": 6,
+                }
+            ]
+        )
+        self.assertEqual(ready[("A",)], "Olá\nmundo")
+        self.assertEqual(pending, [])
+
+
+class ValidateTest(unittest.TestCase):
+    def test_params_color_and_length(self):
+        source = "You get {round} at {value}"
+        self.assertEqual(validate_translation(source, "Bạn được {round} ở {value}", 80), [])
+        self.assertTrue(validate_translation(source, "Bạn được {rodadas} ở {valor}", 80))
+        long_line = validate_translation(source, "Bạn được {round} ở {value} và câu này dài", 10)
+        self.assertTrue(any("maxParagraph" in error for error in long_line))
+        self.assertEqual(validate_translation("Hi", "MÁXIMO", 3), [])
+        self.assertTrue(validate_translation("Hi", "你好世界", 2))
+        colored = "at <color=bc0b36>{multiplier}</color> now"
+        self.assertEqual(
+            validate_translation(colored, "em <color=bc0b36>{multiplier}</color> agora", 80),
+            [],
+        )
+        self.assertTrue(any("thẻ màu" in error for error in validate_translation(colored, "em {multiplier} agora", 80)))
+
+    def test_model_json_and_apply(self):
+        raw = 'Kết quả:\n```json\n{"items":[{"path":["txt","one"],"text":"Olá {name}"}]}\n```'
+        jobs = [{"path": ["txt", "one"], "source": "Hello {name}", "maxParagraph": 20}]
+        mapping = checked_mapping(jobs, parse_model_json(raw))
+        self.assertEqual(mapping[("txt", "one")], "Olá {name}")
+        tree = {"txt": {"one": "Hello {name}"}, "keep": "MAX"}
+        updated = apply_translations(tree, mapping)
+        self.assertEqual(updated["txt"]["one"], "Olá {name}")
+        self.assertEqual(tree["txt"]["one"], "Hello {name}")
+        self.assertEqual(updated["keep"], "MAX")
+        encoded = json.dumps(updated, ensure_ascii=False)
+        self.assertIn("Olá", encoded)
+
+    def test_report_shows_paragraphs(self):
+        result = MatchResult([], [], [], ["TEXT_MAX"], [])
+        report = render_report(
+            "LangEn2989.json",
+            "Lang-pt.json",
+            "text localize",
+            URL,
+            [("NO_MONEY", "Saldo\ninsuficiente")],
+            result,
+        )
+        self.assertIn("NO_MONEY", report)
+        self.assertIn("Saldo\\ninsuficiente", report)
+        self.assertIn("TEXT_MAX", report)
+
+
+if __name__ == "__main__":
+    unittest.main()

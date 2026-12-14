@@ -21,7 +21,7 @@ Mỗi lần chạy đọc toàn bộ file trên commit của pull request, khôn
 
 ## Bộ luật
 
-Sửa [`skill_check_wbs.md`](skill_check_wbs.md) khi đổi tiêu chí đối chiếu WBS với GDD. Sửa [`skill_check_gdd.md`](skill_check_gdd.md) khi đổi cách chấm chính tả, dấu câu và thông tin của GDD. Prompt của Action chỉ yêu cầu bám đúng file luật của lệnh đang chạy và trả lời tiếng Việt. Các ngưỡng trong `skill_check_wbs.md` đang là khung, cần điền trước khi xem kết luận là chấm điểm chính thức.
+Sửa [`skill_check_wbs.md`](skill_check_wbs.md) khi đổi tiêu chí đối chiếu WBS với GDD. Sửa [`skill_check_gdd.md`](skill_check_gdd.md) khi đổi cách chấm chính tả, dấu câu và thông tin của GDD. Sửa [`localizeText.skill`](localizeText.skill) khi đổi cách so text, xuống hàng, hoặc param lúc cập nhật localize. Prompt của Action chỉ yêu cầu bám đúng file luật của lệnh đang chạy và trả lời tiếng Việt. Các ngưỡng trong `skill_check_wbs.md` đang là khung, cần điền trước khi xem kết luận là chấm điểm chính thức.
 
 ## Secret và model
 
@@ -74,6 +74,20 @@ Workflow chạy khi push lên nhánh, khi pull request được mở, cập nh�
 Thiếu URL hoặc nhãn sai thì Discord nhận hướng dẫn và job thất bại.
 
 Job review cần `GEMINI_API_KEY` và `DISCORD_WEBHOOK_URL`. Lệnh đọc Google Sheet cần thêm ba secret OAuth. Pull request từ fork không có các secret này nên bước review được bỏ qua.
+
+## Localize text
+
+Workflow [`localize-text.yml`](.github/workflows/localize-text.yml) chạy khi push. Commit không chứa `[localize-` thì bỏ qua. `localize` trong lệnh viết thường. XX là mã ngôn ngữ đích. Commit kèm đúng một file JSON gốc.
+
+```text
+[localize-pt] localize: https://docs.google.com/spreadsheets/d/1BAP3r1BWB74RhjSjbtPHsaBW2f8dJ6xmmsjFE1Yu1lI/edit?gid=870888970#gid=870888970
+```
+
+Action tải tab `gid` của sheet text localize, so cột `localizeTextEN` với file gốc, lấy bản dịch ở cột `localizeTextPT`, rồi ghi `Lang-pt.json` cạnh file gốc. Cách xuống hàng và param nằm ở [`localizeText.skill`](localizeText.skill).
+
+Discord nhận các đoạn đã cập nhật. Action đẩy thêm commit `localize: Lang-pt.json`. Commit này không có `[localize-pt]` nên không chạy lại.
+
+Dùng chung `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL` và ba secret OAuth. Nhánh phải cho GitHub Actions quyền đẩy commit.
 
 ## Đọc kết quả
 
