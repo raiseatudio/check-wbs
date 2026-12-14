@@ -16,8 +16,8 @@ URL Google Sheet đứng sau nhãn `localize:`. `gid` trong query hoặc `#gid=`
 
 ## Sheet
 
-- Cột `localizeTextEN` là tiếng Anh để so với file gốc.
-- Cột đích là `localizeText` + mã ngôn ngữ viết hoa, không dấu gạch. `pt` đọc cột `localizeTextPT`. `zh-CN` đọc cột `localizeTextZHCN`. Nếu không có cột đó thì dùng cột đúng bằng mã ngôn ngữ, ví dụ `PT`.
+- Cột tiếng Anh là `localizeTextEN` hoặc `EN`. Cột này so với file gốc.
+- Cột đích là `localizeText` + mã ngôn ngữ, hoặc đúng mã đó. `pt` đọc `localizeTextPT` hoặc `PT`. `zh-CN` đọc `localizeTextZHCN` hoặc `ZHCN`.
 - Cột ghi chú (note, ghi chú, xuống hàng, line break) chỉ chỗ ngắt dòng. Không chép câu ghi chú vào file game.
 
 ## So khớp

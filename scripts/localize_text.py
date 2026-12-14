@@ -260,28 +260,55 @@ def cell_at(row: list[str], index: int) -> str:
     return row[index].strip()
 
 
+EN_HEADERS = {"localizetexten", "en", "eng", "english", "tienganh"}
+
+
+def header_norms(headers: list[str]) -> list[str]:
+    return [norm_header(cell) for cell in headers]
+
+
+def english_column(headers: list[str]) -> int:
+    norms = header_norms(headers)
+    for name in ("localizetexten", "en", "eng", "english", "tienganh"):
+        if name in norms:
+            return norms.index(name)
+    return -1
+
+
 def language_column(headers: list[str], lang: str) -> int:
-    norms = [norm_header(cell) for cell in headers]
+    norms = header_norms(headers)
     compact = re.sub(r"[^a-z0-9]", "", lang.lower())
     preferred = f"localizetext{compact}"
     if preferred in norms:
         return norms.index(preferred)
-    if compact and compact not in {"en", "localizetexten"} and compact in norms:
+    if compact and compact not in EN_HEADERS and compact in norms:
         return norms.index(compact)
     return -1
 
 
+def sheet_preview(rows: list[list[str]]) -> str:
+    lines: list[str] = []
+    for index, row in enumerate(rows[:4]):
+        cells = [cell.strip() for cell in row if cell.strip()][:12]
+        if cells:
+            lines.append(f"dòng {index + 1}: " + " | ".join(cells))
+    return "\n".join(lines) if lines else "(sheet trống)"
+
+
 def parse_table(rows: list[list[str]], lang: str) -> list[SheetRow]:
     header_index = -1
+    en_idx = -1
     for index, row in enumerate(rows):
-        if "localizetexten" in [norm_header(cell) for cell in row]:
+        found = english_column(row)
+        if found >= 0:
             header_index = index
+            en_idx = found
             break
     if header_index < 0:
-        raise ValueError("Sheet không có cột localizeTextEN.")
+        raise ValueError(
+            "Sheet không có cột localizeTextEN hoặc EN.\n" + sheet_preview(rows)
+        )
     header = rows[header_index]
-    norms = [norm_header(cell) for cell in header]
-    en_idx = norms.index("localizetexten")
     lang_idx = language_column(header, lang)
     if lang_idx < 0 or lang_idx == en_idx:
         found = ", ".join(cell.strip() for cell in header if cell.strip()) or "(trống)"

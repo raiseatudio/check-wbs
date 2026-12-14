@@ -105,6 +105,29 @@ class MatchAndBreakTest(unittest.TestCase):
         self.assertEqual(result.missed, ["TEXT_MAX"])
         self.assertIn("Only on sheet", result.unused[0])
 
+    def test_common_sheet_uses_en_and_pt_columns(self):
+        rows = [
+            ["No.", "Image", "Screen", "Type", "EN", "PT"],
+            [
+                "1",
+                "",
+                "",
+                "Text",
+                "Insufficient balance, please top up to continue.",
+                "Saldo insuficiente, recarregue para continuar.",
+            ],
+        ]
+        result = match_strings(
+            {"NO_MONEY": "Insufficient balance,\nplease top up to continue."},
+            rows,
+            "pt",
+        )
+        self.assertEqual(result.jobs[0]["path"], ["NO_MONEY"])
+        self.assertEqual(
+            result.jobs[0]["translation"],
+            "Saldo insuficiente, recarregue para continuar.",
+        )
+
     def test_flat_match_when_sheet_has_no_break(self):
         rows = [["localizeTextEN", "PT"], ["Hello, world", "Olá, mundo"]]
         result = match_strings({"A": "Hello,\nworld"}, rows, "pt")
