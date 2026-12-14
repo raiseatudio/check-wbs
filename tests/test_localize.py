@@ -13,6 +13,7 @@ from localize_text import (
     draft_translation,
     match_strings,
     max_paragraph,
+    output_filename,
     parse_localize_message,
     parse_model_json,
     render_report,
@@ -58,7 +59,7 @@ class ParseLocalizeTest(unittest.TestCase):
         self.assertFalse(parse_commit_message(f"[localize-pt] localize: {URL}").requested)
 
     def test_choose_source_prefers_lang_file_and_skips_output(self):
-        chosen, error = choose_source(["game/LangEn2989.json", "game/Lang-pt.json", "package.json"])
+        chosen, error = choose_source(["game/LangEn2989.json", "game/Lang-PT.json", "package.json"])
         self.assertEqual(error, "")
         self.assertEqual(chosen, "game/LangEn2989.json")
 
@@ -67,8 +68,12 @@ class ParseLocalizeTest(unittest.TestCase):
         self.assertIn("hơn một", error)
 
     def test_choose_source_rejects_output_only(self):
-        _chosen, error = choose_source(["Lang-pt.json", "package.json"])
+        _chosen, error = choose_source(["Lang-PT.json", "package.json"])
         self.assertIn("JSON gốc", error)
+
+    def test_output_filename_uses_uppercase_code(self):
+        self.assertEqual(output_filename("pt"), "Lang-PT.json")
+        self.assertEqual(output_filename("zh-cn"), "Lang-ZH-CN.json")
 
 
 class MatchAndBreakTest(unittest.TestCase):
@@ -250,7 +255,7 @@ class ValidateTest(unittest.TestCase):
         result = MatchResult([], [], [], ["TEXT_MAX"], [])
         report = render_report(
             "LangEn2989.json",
-            "Lang-pt.json",
+            "Lang-PT.json",
             "text localize",
             URL,
             [("NO_MONEY", "Saldo\ninsuficiente")],

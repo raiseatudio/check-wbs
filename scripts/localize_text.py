@@ -134,6 +134,10 @@ def parse_localize_message(message: str) -> LocalizeRequest:
     return LocalizeRequest(lang, link, "")
 
 
+def output_filename(lang: str) -> str:
+    return f"Lang-{lang.upper()}.json"
+
+
 def write_github_output(values: dict[str, str]) -> None:
     text = "".join(f"{key}={value}\n" for key, value in values.items())
     path = os.environ.get("GITHUB_OUTPUT", "").strip()
@@ -915,7 +919,7 @@ def execute(request: LocalizeRequest) -> int:
     bundle = fetch_sheet_docs(access_token_from_env(), request.link, "localize")
     rows, truncated = bundle_rows(bundle)
     result = match_strings(tree, rows, lang)
-    output_path = source_path.with_name(f"Lang-{lang}.json")
+    output_path = source_path.with_name(output_filename(lang))
     output_rel = output_path.relative_to(root).as_posix()
     notice = sheet_notice(bundle.spreadsheet_title, truncated)
     if not result.jobs:

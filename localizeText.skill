@@ -72,7 +72,7 @@ Cùng số param thì Action đổi tên theo thứ tự xuất hiện trong fil
 ## Kết quả
 
 - Giữ nguyên cấu trúc key của file gốc, kể cả object lồng nhau. Chỉ thay chuỗi đã khớp.
-- Ghi file `Lang-XX.json` cùng thư mục với file gốc. `[localize-pt]` ra `Lang-pt.json`.
+- Ghi file `Lang-XX.json` cùng thư mục với file gốc. XX viết hoa. `[localize-pt]` ra `Lang-PT.json`.
 - Commit mới có message `localize: Lang-XX.json`. Message này không chứa `[localize-XX]`, để Action không chạy lại.
 - Webhook Discord nhận các đoạn đã cập nhật. Mỗi đoạn là một key và text, xuống hàng viết bằng `\n`.
 

@@ -83,9 +83,9 @@ Workflow [`localize-text.yml`](.github/workflows/localize-text.yml) chạy khi p
 [localize-pt] localize: https://docs.google.com/spreadsheets/d/1BAP3r1BWB74RhjSjbtPHsaBW2f8dJ6xmmsjFE1Yu1lI/edit?gid=870888970#gid=870888970
 ```
 
-Action tải tab `gid` của sheet text localize, so cột tiếng Anh (`localizeTextEN` hoặc `EN`) với file gốc, lấy bản dịch ở cột `localizeTextPT` hoặc `PT`, rồi ghi `Lang-pt.json` cạnh file gốc. Cách xuống hàng và param nằm ở [`localizeText.skill`](localizeText.skill).
+Action tải tab `gid` của sheet text localize, so cột tiếng Anh (`localizeTextEN` hoặc `EN`) với file gốc, lấy bản dịch ở cột `localizeTextPT` hoặc `PT`, rồi ghi `Lang-PT.json` cạnh file gốc. Cách xuống hàng và param nằm ở [`localizeText.skill`](localizeText.skill).
 
-Discord nhận các đoạn đã cập nhật. Action đẩy thêm commit `localize: Lang-pt.json`. Commit này không có `[localize-pt]` nên không chạy lại.
+Discord nhận các đoạn đã cập nhật. Action đẩy thêm commit `localize: Lang-PT.json`. Commit này không có `[localize-pt]` nên không chạy lại.
 
 Dùng chung `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL` và ba secret OAuth. Nhánh phải cho GitHub Actions quyền đẩy commit.
 
