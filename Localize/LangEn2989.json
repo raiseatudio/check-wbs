@@ -1,0 +1,61 @@
+{
+    "NO_MONEY": "Insufficient balance,\nplease top up to continue.",
+    "GROUP_MAINTAIN": "Server maintenance, please come back later. Thank you!",
+    "ACCOUNT_BLOCKED": "Your account has been banned,\nplease contact administrator.",
+    "EMPTY_HISTORY": "No records found",
+    "EMPTY_JP_HISTORY": "No records found",
+    "EMPTY_LEADER_BOARD": "No records found",
+    "REQUEST_FAIL": "No records found",
+    "ANOTHER_ACCOUNT": "Account has been logged in on\nanother device.",
+    "NETWORK_WARNING": "Unstable connection.\nPlease try again later",
+    "NETWORK_DIE": "Sorry, could not connect to server!",
+    "WALLET_ERROR": "Wallet error. Please try again later.",
+    "CURRENCY_NOT_SUPPORTED": "Your account is not supported in this currency, please contact admin.",
+    "txtPromotion": {
+        "oneTime": "Congratulations!\nYou get {round} times for\nplaying freely at {value}!!\nLet's play",
+        "daily": "Congratulations!\nYou get {round} times\nfree plays daily at {value}!!\nLet's play",
+        "expired": "Gift expired.",
+        "allUsed": "You have used your freeplays" 
+    },
+    "AUTO_PLAY_TUTORIAL": {
+        "txt_SelectRound_Tooltip": "Select the number of\nautoplay rounds",
+        "txt_SelectAuto_Tooltip": "Tick the checkbox to\napply auto cash out",
+        "txt_MultiAuto_Tooltip": "Auto cash out when this\nmultiplier is reached",
+        "txt_ChanceWin_Tooltip": "Chance of winning\nfor the selected\nmultiplier",
+        "txt_AutoCashOut_Tooltip": "Auto cash out is\ntriggered when Rabbit\nfinishes the music track.",
+        "txt_ChartAuto_Tooltip": "Adjust the auto cash out\nat multiplier",
+        "txt_PowerMode_Tooltip": "Skip the animation and quickly\ndisplay results in POWER mode",
+        "txt_PlayAuto_Tooltip": "Press to START autoplay"
+    },
+    "GAMEPLAY_TUTORIAL": {
+        "txt_Dialog_2": "Tap the \"Play\" to\nstart the game",
+        "txt_Dialog_3": "End-of-measure nodes\nboost Multiplier.",
+        "txt_Dialog_3_1": "Random Quality Score \nboosts Multiplier.",
+        "txt_Dialog_4": "Cash Out Now",
+        "txt_Dialog_5": "Hurry up! Cash out now to\ncatch your win",
+        "txt_Dialog_6": "Want bigger wins?\nTry raising your bet",
+        "txt_Dialog_7": "Bust! Rabbit can miss at\nany time. Stay sharp!",
+        "txt_Dialog_8": "Tutorial complete!\nLet's play the game!"
+    },
+    "CONFIRM_POWER_MODE": "Confirm auto cash out at\n<color=bc0b36>{multiplier}</color> multiplier for<color=bc0b36> {round}</color>\nrounds with<color=bc0b36> {value}</color> bet.",
+    "TEXT_MAX": "MAX",
+    "AUTO": {
+        "WIN_CHANCE": "Win chance :"
+    },
+    "POWER": {
+        "ROUNDS": "Rounds :",
+        "CASH_OUT": "Cash out :"
+    },
+    "POWER_RESULT": {
+        "TOTAL_BET_AMOUNT": "Total bet amount:"
+    },
+    "MUSIC_INFO": {
+        "1": "TWINKLE LANTERNS",
+        "2": "MOONLIGHT BOUNCE",
+        "3": "TANTAN",
+        "4": "KAMI MEZAMERU",
+        "5": "NEW SEASON",
+        "6": "SPIRIT OF MOON",
+        "7": "ROAD TO FUTURE"
+    }
+}
