@@ -61,6 +61,7 @@ PARAM = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 COLOR_PARAM = re.compile(
     r"(<[^>\n]+>)\s*\{([A-Za-z_][A-Za-z0-9_]*)\}\s*(</[^>\n]+>)"
 )
+COLOR_TAG = re.compile(r"</?[^>\n]+>")
 UNSPACED = re.compile(r"[\u0E00-\u0E7F\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]")
 PROSE_BREAK = re.compile(
     r"xuống hàng|xuống dòng|ngắt dòng|line\s*break|newline",
@@ -184,11 +185,13 @@ def soften_plural(text: str) -> str:
     return re.sub(r"([A-Za-z]{8,})s(?![A-Za-z])", r"\1", text)
 
 
-def match_key(text: str, *, flat: bool) -> str:
-    slotted = PARAM.sub("{}", text)
-    softened = soften_plural(slotted)
-    base = norm_flat(softened) if flat else norm_match(softened)
-    return base.lower()
+def match_key(text: str, *, flat: bool = True, drop_params: bool = False) -> str:
+    """Chỉ so nội dung. Bỏ thẻ màu, mọi khoảng trắng và dấu cuối câu."""
+    plain = COLOR_TAG.sub("", text)
+    slotted = PARAM.sub("" if drop_params else "{}", plain)
+    slotted = soften_plural(slotted)
+    slotted = re.sub(r"[.!?…]+", "", slotted)
+    return re.sub(r"\s+", "", slotted).lower()
 
 
 def norm_header(cell: str) -> str:

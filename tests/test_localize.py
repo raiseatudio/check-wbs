@@ -259,6 +259,64 @@ class MatchAndBreakTest(unittest.TestCase):
             "Parabéns!\nVocê ganha {round} vezes\ngrátis em {value}!!\nVamos jogar",
         )
 
+    def test_content_match_ignores_color_space_and_end_marks(self):
+        confirm = (
+            "Confirm auto cash out at\n"
+            "<color=bc0b36>{multiplier}</color> multiplier for<color=bc0b36> {round}</color>\n"
+            "rounds with<color=bc0b36> {value}</color> bet."
+        )
+        result = match_strings(
+            {
+                "CONFIRM_POWER_MODE": confirm,
+                "NETWORK_WARNING": "Unstable connection.\nPlease try again later",
+            },
+            [
+                ["EN", "PT"],
+                [
+                    "Unstable connection. Please try again later!",
+                    "Conexão instável. Por favor, tente novamente.",
+                ],
+                [
+                    "Confirm auto cash out at\n{x} multiplier for\n{x} rounds with {x} bet.",
+                    "Confirmar saque automático com o\nmultiplicador de {x} por\n{x} rodadas com aposta de {x}.",
+                ],
+            ],
+            "pt",
+        )
+        by_path = {tuple(job["path"]): job for job in result.jobs}
+        self.assertEqual(result.missed, [])
+        self.assertEqual(
+            by_path[("NETWORK_WARNING",)]["translation"],
+            "Conexão instável. Por favor, tente novamente.",
+        )
+        text, _needs_model = draft_translation(
+            confirm, by_path[("CONFIRM_POWER_MODE",)]["translation"], ""
+        )
+        self.assertIn("<color=bc0b36>{multiplier}</color>", text)
+        self.assertIn("<color=bc0b36>{round}</color>", text)
+        self.assertIn("<color=bc0b36>{value}</color>", text)
+        self.assertIn("Confirmar saque automático", text)
+
+    def test_trailing_punctuation_still_matches_network_warning(self):
+        result = match_strings(
+            {"NETWORK_WARNING": "Unstable connection.\nPlease try again later"},
+            [
+                ["EN", "PT"],
+                [
+                    "Unstable connection. Please try again later!",
+                    "Conexão instável. Por favor, tente novamente.",
+                ],
+                ["Data sync error. Please try again later.", "Erro de sincronização."],
+            ],
+            "pt",
+        )
+        self.assertEqual(result.jobs[0]["path"], ["NETWORK_WARNING"])
+        self.assertEqual(
+            result.jobs[0]["translation"],
+            "Conexão instável. Por favor, tente novamente.",
+        )
+        self.assertIn("Data sync error", result.unused[0])
+
     def test_flat_match_when_sheet_has_no_break(self):
         rows = [["localizeTextEN", "PT"], ["Hello, world", "Olá, mundo"]]
         result = match_strings({"A": "Hello,\nworld"}, rows, "pt")

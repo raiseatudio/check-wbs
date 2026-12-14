@@ -26,8 +26,10 @@ URL Google Sheet đứng sau nhãn `localize:`. Action đọc mọi tab trong fi
 
 So text cột `localizeTextEN` với từng chuỗi trong file gốc để xác định nội dung thay thế.
 
-- Khớp khi cùng chữ, kể cả hoa thường. `\n` hai ký tự và xuống hàng thật được coi là một kiểu. Khoảng trắng thừa trong một dòng được gom.
+- Chỉ so phần nội dung, kể cả hoa thường. Không xét thẻ màu, khoảng trắng, xuống hàng, và dấu cuối câu `.` `!` `?`.
 - Tên trong `{param}` không cần trùng. `{x}` và `{round}` là cùng một chỗ thay khi đứng cùng vị trí. Chữ dài chỉ hơn nhau một `s` ở cuối vẫn là cùng chữ, ví dụ `Congratulations` và `Congratulation`.
+- `Unstable connection.\nPlease try again later` khớp `Unstable connection. Please try again later!`.
+- `Confirm auto cash out at` có `<color=bc0b36>{multiplier}</color>`, `{round}`, `{value}` khớp ô chỉ có `{x}` và không có thẻ màu. Kết quả vẫn gắn lại thẻ màu và tên param của file gốc.
 - `Congratulations!\nYou get {round} times for\nplaying freely at {value}!!\nLet's play` khớp ô sau và lấy bản PT của ô đó. Cùng số param thì kết quả đổi tên theo thứ tự file gốc: `{x}` đầu thành `{round}`, `{x}` sau thành `{value}`.
 
 ```text
