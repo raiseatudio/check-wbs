@@ -230,6 +230,35 @@ class MatchAndBreakTest(unittest.TestCase):
             "Selecione o número de rodadas do jogo automático",
         )
 
+    def test_placeholder_names_match_promotion_text(self):
+        source = (
+            "Congratulations!\nYou get {round} times for\n"
+            "playing freely at {value}!!\nLet's play"
+        )
+        daily = (
+            "Congratulations!\nYou get {round} times\n"
+            "free plays daily at {value}!!\nLet's play"
+        )
+        sheet_en = (
+            "Congratulation!\nYou get {x} times for \n"
+            "playing freely at {x}!!\nLet's play"
+        )
+        pt = "Parabéns!\nVocê ganha {x} vezes\ngrátis em {x}!!\nVamos jogar"
+        result = match_strings(
+            {"txtPromotion": {"oneTime": source, "daily": daily}},
+            [["EN", "PT"], [sheet_en, pt]],
+            "pt",
+        )
+        self.assertEqual([job["path"] for job in result.jobs], [["txtPromotion", "oneTime"]])
+        self.assertEqual(result.jobs[0]["translation"], pt)
+        self.assertEqual(result.missed, ["txtPromotion.daily"])
+        text, needs_model = draft_translation(source, pt, "")
+        self.assertFalse(needs_model)
+        self.assertEqual(
+            text,
+            "Parabéns!\nVocê ganha {round} vezes\ngrátis em {value}!!\nVamos jogar",
+        )
+
     def test_flat_match_when_sheet_has_no_break(self):
         rows = [["localizeTextEN", "PT"], ["Hello, world", "Olá, mundo"]]
         result = match_strings({"A": "Hello,\nworld"}, rows, "pt")

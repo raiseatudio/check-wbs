@@ -27,6 +27,15 @@ URL Google Sheet đứng sau nhãn `localize:`. Action đọc mọi tab trong fi
 So text cột `localizeTextEN` với từng chuỗi trong file gốc để xác định nội dung thay thế.
 
 - Khớp khi cùng chữ, kể cả hoa thường. `\n` hai ký tự và xuống hàng thật được coi là một kiểu. Khoảng trắng thừa trong một dòng được gom.
+- Tên trong `{param}` không cần trùng. `{x}` và `{round}` là cùng một chỗ thay khi đứng cùng vị trí. Chữ dài chỉ hơn nhau một `s` ở cuối vẫn là cùng chữ, ví dụ `Congratulations` và `Congratulation`.
+- `Congratulations!\nYou get {round} times for\nplaying freely at {value}!!\nLet's play` khớp ô sau và lấy bản PT của ô đó. Cùng số param thì kết quả đổi tên theo thứ tự file gốc: `{x}` đầu thành `{round}`, `{x}` sau thành `{value}`.
+
+```text
+Congratulation!
+You get {x} times for
+playing freely at {x}!!
+Let's play
+```
 - Không khớp theo từng dòng thì bỏ xuống hàng rồi so cả câu, ở mọi tab. `Select the number of\nautoplay rounds` khớp ô `Select the number of autoplay rounds` và gắn vào `AUTO_PLAY_TUTORIAL.txt_SelectRound_Tooltip`.
 - Khớp thì thay chuỗi đó. Không khớp thì giữ nguyên chữ file gốc.
 - Ô dịch trống thì giữ nguyên.

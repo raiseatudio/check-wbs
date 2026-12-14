@@ -180,6 +180,17 @@ def norm_flat(text: str) -> str:
     return " ".join(norm_match(text).replace("\n", " ").split())
 
 
+def soften_plural(text: str) -> str:
+    return re.sub(r"([A-Za-z]{8,})s(?![A-Za-z])", r"\1", text)
+
+
+def match_key(text: str, *, flat: bool) -> str:
+    slotted = PARAM.sub("{}", text)
+    softened = soften_plural(slotted)
+    base = norm_flat(softened) if flat else norm_match(softened)
+    return base.lower()
+
+
 def norm_header(cell: str) -> str:
     return re.sub(r"[^a-z0-9]", "", cell.strip().lower())
 
@@ -389,8 +400,8 @@ def _use(rows: list[SheetRow], used: set[tuple[str, int]]) -> SheetRow | None:
 
 
 def match_rows(tree: dict, table: list[SheetRow]) -> MatchResult:
-    by_exact = _group(table, norm_match)
-    by_flat = _group(table, norm_flat)
+    by_exact = _group(table, lambda en: match_key(en, flat=False))
+    by_flat = _group(table, lambda en: match_key(en, flat=True))
     jobs: list[dict] = []
     blanks: list[str] = []
     conflicts: list[str] = []
@@ -398,8 +409,8 @@ def match_rows(tree: dict, table: list[SheetRow]) -> MatchResult:
     used: set[tuple[str, int]] = set()
     for path, source in walk_strings(tree):
         label = show_path(path)
-        exact = by_exact.get(norm_match(source), [])
-        found = exact or by_flat.get(norm_flat(source), [])
+        exact = by_exact.get(match_key(source, flat=False), [])
+        found = exact or by_flat.get(match_key(source, flat=True), [])
         if not found:
             missed.append(label)
             continue
