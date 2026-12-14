@@ -1,0 +1,61 @@
+{
+    "NO_MONEY": "Saldo insuficiente,\nrecarregue para continuar.",
+    "GROUP_MAINTAIN": "Manutenção do servidor, volte mais tarde.",
+    "ACCOUNT_BLOCKED": "Sua conta foi banida. Por\nfavor, entre em contato com o\nadministrador.",
+    "EMPTY_HISTORY": "Nenhum registro\nencontrado",
+    "EMPTY_JP_HISTORY": "Nenhum registro\nencontrado",
+    "EMPTY_LEADER_BOARD": "Nenhum registro\nencontrado",
+    "REQUEST_FAIL": "Nenhum registro\nencontrado",
+    "ANOTHER_ACCOUNT": "A conta foi acessada em\noutro dispositivo.",
+    "NETWORK_WARNING": "Unstable connection.\nPlease try again later",
+    "NETWORK_DIE": "Ops, não conseguimos conectar com o\nservidor!",
+    "WALLET_ERROR": "Erro na carteira. Tente novamente\nmais tarde.",
+    "CURRENCY_NOT_SUPPORTED": "Sua conta não é compatível com esta moeda, por favor, entre em\ncontato com o administrador.",
+    "txtPromotion": {
+        "oneTime": "Parabéns! Você ganhou\n{round} jogos grátis no\nvalor de {value} cada!\nVamos jogar",
+        "daily": "Parabéns! Você ganha {round}\njogos grátis por dia no valor\nde {value} cada! Vamos jogar",
+        "expired": "Presente\nexpirado.",
+        "allUsed": "Você já usou seus jogos\ngrátis"
+    },
+    "AUTO_PLAY_TUTORIAL": {
+        "txt_SelectRound_Tooltip": "Selecione o número\nde rodadas do jogo\nautomático",
+        "txt_SelectAuto_Tooltip": "Marque a caixa de\nseleção para ativar\no saque automático",
+        "txt_MultiAuto_Tooltip": "Saque automático ao\natingir este\nmultiplicador",
+        "txt_ChanceWin_Tooltip": "Chance de ganhar\npara o\nmultiplicador\nselecionado",
+        "txt_AutoCashOut_Tooltip": "O saque automático é\nativado quando o Coelho\ntermina a música.",
+        "txt_ChartAuto_Tooltip": "Ajuste o multiplicador\n do saque automático",
+        "txt_PowerMode_Tooltip": "Pule a animação e veja os\nresultados rapidamente no modo\nPOWER",
+        "txt_PlayAuto_Tooltip": "Pressione para INICIAR\no jogo automático"
+    },
+    "GAMEPLAY_TUTORIAL": {
+        "txt_Dialog_2": "Toque em “Jogar”\npara começar",
+        "txt_Dialog_3": "As notas de fim de\ncompasso aumentam o\nMultiplicador.",
+        "txt_Dialog_3_1": "A Pontuação de\nQualidade Aleatória\naumenta o\nMultiplicador.",
+        "txt_Dialog_4": "Sacar agora",
+        "txt_Dialog_5": "Rápido! Saque agora para \n garantir seu prêmio",
+        "txt_Dialog_6": "Quer prêmios\nmaiores? Tente\naumentar sua aposta",
+        "txt_Dialog_7": "Errou! O Coelho pode\nerrar a qualquer\nmomento. Fique atento!",
+        "txt_Dialog_8": "Tutorial concluído!\n Vamos jogar!"
+    },
+    "CONFIRM_POWER_MODE": "Confirm auto cash out at\n<color=bc0b36>{multiplier}</color> multiplier for<color=bc0b36> {round}</color>\nrounds with<color=bc0b36> {value}</color> bet.",
+    "TEXT_MAX": "MAX",
+    "AUTO": {
+        "WIN_CHANCE": "Win chance :"
+    },
+    "POWER": {
+        "ROUNDS": "Rounds :",
+        "CASH_OUT": "Cash out :"
+    },
+    "POWER_RESULT": {
+        "TOTAL_BET_AMOUNT": "Total bet amount:"
+    },
+    "MUSIC_INFO": {
+        "1": "TWINKLE LANTERNS",
+        "2": "MOONLIGHT BOUNCE",
+        "3": "TANTAN",
+        "4": "KAMI MEZAMERU",
+        "5": "NEW SEASON",
+        "6": "SPIRIT OF MOON",
+        "7": "ROAD TO FUTURE"
+    }
+}
