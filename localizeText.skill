@@ -4,11 +4,11 @@ Tài liệu này là bộ luật để cập nhật file localize từ Google Sh
 
 ## Lệnh
 
-Commit có `[localize-XX]`. `localize` viết thường. XX là mã ngôn ngữ đích, ví dụ `pt`, `vi`, `zh-CN`. Hoa hay thường đều được; file kết quả và mã ngôn ngữ dùng chữ thường.
+Commit có `[localize-XX]`. `localize` viết thường. XX là mã ngôn ngữ đích, ví dụ `pt`, `vi`, `zh-CN`. Hoa hay thường trong lệnh đều được. Tên file kết quả viết hoa mã đó.
 
 Commit đó kèm đúng một file JSON gốc. File `Lang-XX.json` có sẵn trong commit không được lấy làm file gốc.
 
-URL Google Sheet đứng sau nhãn `localize:`. `gid` trong query hoặc `#gid=` chọn tab.
+URL Google Sheet đứng sau nhãn `localize:`. Action đọc mọi tab trong file. `gid` trên URL không giới hạn một tab.
 
 ```text
 [localize-pt] localize: https://docs.google.com/spreadsheets/d/1BAP3r1BWB74RhjSjbtPHsaBW2f8dJ6xmmsjFE1Yu1lI/edit?gid=870888970#gid=870888970
@@ -16,8 +16,10 @@ URL Google Sheet đứng sau nhãn `localize:`. `gid` trong query hoặc `#gid=`
 
 ## Sheet
 
+- Đọc mọi tab. Tab không có cột tiếng Anh và cột ngôn ngữ đích thì bỏ qua, ví dụ Changelog.
 - Cột tiếng Anh là `localizeTextEN` hoặc `EN`. Cột này so với file gốc.
 - Cột đích là `localizeText` + mã ngôn ngữ, hoặc đúng mã đó. `pt` đọc `localizeTextPT` hoặc `PT`. `zh-CN` đọc `localizeTextZHCN` hoặc `ZHCN`.
+- Header có thể hai dòng: dòng trên là `EN` và `PT`, dòng dưới là `Text` và `Notes`. Chữ nằm ở cột `Text`. `Notes` chỉ là ghi chú.
 - Cột ghi chú (note, ghi chú, xuống hàng, line break) chỉ chỗ ngắt dòng. Không chép câu ghi chú vào file game.
 
 ## So khớp
@@ -25,7 +27,7 @@ URL Google Sheet đứng sau nhãn `localize:`. `gid` trong query hoặc `#gid=`
 So text cột `localizeTextEN` với từng chuỗi trong file gốc để xác định nội dung thay thế.
 
 - Khớp khi cùng chữ, kể cả hoa thường. `\n` hai ký tự và xuống hàng thật được coi là một kiểu. Khoảng trắng thừa trong một dòng được gom.
-- Không khớp theo từng dòng thì thử khớp cả đoạn đã bỏ xuống hàng, chỉ khi còn đúng một dòng sheet.
+- Không khớp theo từng dòng thì bỏ xuống hàng rồi so cả câu, ở mọi tab. `Select the number of\nautoplay rounds` khớp ô `Select the number of autoplay rounds` và gắn vào key `AUTO_PLAY_TUTORIAL.txt_SelectRound_Tooltip`.
 - Khớp thì thay chuỗi đó. Không khớp thì giữ nguyên chữ file gốc.
 - Ô dịch trống thì giữ nguyên.
 - Nhiều dòng sheet cùng `localizeTextEN` mà bản dịch khác nhau thì không thay chuỗi đó.

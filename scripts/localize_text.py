@@ -104,6 +104,7 @@ class SheetRow:
     en: str
     translation: str
     note: str
+    sheet: str = ""
 
 
 @dataclass
@@ -299,7 +300,7 @@ def sheet_preview(rows: list[list[str]]) -> str:
     return "\n".join(lines) if lines else "(sheet trống)"
 
 
-def parse_table(rows: list[list[str]], lang: str) -> list[SheetRow]:
+def parse_table(rows: list[list[str]], lang: str, sheet: str = "") -> list[SheetRow]:
     header_index = -1
     en_idx = -1
     for index, row in enumerate(rows):
@@ -320,21 +321,26 @@ def parse_table(rows: list[list[str]], lang: str) -> list[SheetRow]:
         raise ValueError(
             f"Sheet không có cột localizeText{compact.upper()}. Header đọc được: {found}."
         )
+    span = 1
+    note_source = header
+    if header_index + 1 < len(rows) and norm_header(cell_at(rows[header_index + 1], en_idx)) == "text":
+        span = 2
+        note_source = rows[header_index + 1]
     note_indexes = [
         index
-        for index, cell in enumerate(header)
+        for index, cell in enumerate(note_source)
         if index not in {en_idx, lang_idx} and is_note_header(cell)
     ]
     parsed: list[SheetRow] = []
     for index, row in enumerate(rows):
-        if index <= header_index:
+        if index < header_index + span:
             continue
         en = cell_at(row, en_idx)
-        if not en or norm_header(en) == "localizetexten":
+        if not en or norm_header(en) in EN_HEADERS or norm_header(en) == "text":
             continue
         notes = [cell_at(row, note_index) for note_index in note_indexes]
         note = "\n".join(part for part in notes if part)
-        parsed.append(SheetRow(index + 1, en, cell_at(row, lang_idx), note))
+        parsed.append(SheetRow(index + 1, en, cell_at(row, lang_idx), note, sheet))
     return parsed
 
 
@@ -369,24 +375,27 @@ def _group(rows: list[SheetRow], key_fn) -> dict[str, list[SheetRow]]:
     return grouped
 
 
-def _use(rows: list[SheetRow], used: set[int]) -> SheetRow | None:
+def _row_id(row: SheetRow) -> tuple[str, int]:
+    return (row.sheet, row.line)
+
+
+def _use(rows: list[SheetRow], used: set[tuple[str, int]]) -> SheetRow | None:
     translations = {norm_match(row.translation) for row in rows}
     for row in rows:
-        used.add(row.line)
+        used.add(_row_id(row))
     if len(translations) > 1:
         return None
     return rows[0]
 
 
-def match_strings(tree: dict, rows: list[list[str]], lang: str) -> MatchResult:
-    table = parse_table(rows, lang)
+def match_rows(tree: dict, table: list[SheetRow]) -> MatchResult:
     by_exact = _group(table, norm_match)
     by_flat = _group(table, norm_flat)
     jobs: list[dict] = []
     blanks: list[str] = []
     conflicts: list[str] = []
     missed: list[str] = []
-    used: set[int] = set()
+    used: set[tuple[str, int]] = set()
     for path, source in walk_strings(tree):
         label = show_path(path)
         exact = by_exact.get(norm_match(source), [])
@@ -414,11 +423,39 @@ def match_strings(tree: dict, rows: list[list[str]], lang: str) -> MatchResult:
             }
         )
     unused = [
-        f"dòng {row.line}: {one_line(row.en)[:80]}"
+        (
+            f"{row.sheet} dòng {row.line}: {one_line(row.en)[:80]}"
+            if row.sheet
+            else f"dòng {row.line}: {one_line(row.en)[:80]}"
+        )
         for row in table
-        if row.line not in used
+        if _row_id(row) not in used
     ]
     return MatchResult(jobs, blanks, conflicts, missed, unused)
+
+
+def match_strings(tree: dict, rows: list[list[str]], lang: str) -> MatchResult:
+    return match_rows(tree, parse_table(rows, lang))
+
+
+def collect_sheet_rows(
+    grids: list[tuple[str, list[list[str]]]], lang: str
+) -> tuple[list[SheetRow], list[str]]:
+    table: list[SheetRow] = []
+    skipped: list[str] = []
+    parsed_any = False
+    for name, rows in grids:
+        try:
+            parsed = parse_table(rows, lang, name)
+        except ValueError:
+            skipped.append(name)
+            continue
+        parsed_any = True
+        table.extend(parsed)
+    if not parsed_any:
+        listed = ", ".join(skipped) if skipped else "(không có tab)"
+        raise ValueError(f"Không có tab nào có cột tiếng Anh và cột {lang}. Đã bỏ qua: {listed}.")
+    return table, skipped
 
 
 def line_violates(line: str, max_len: int) -> bool:
@@ -825,17 +862,13 @@ def sheet_notice(title: str, truncated: bool) -> str:
     return " ".join(parts)
 
 
-def bundle_rows(bundle) -> tuple[list[list[str]], bool]:
-    rows: list[list[str]] = []
+def grids_from_bundle(bundle) -> tuple[list[tuple[str, list[list[str]]]], bool]:
+    grids: list[tuple[str, list[list[str]]]] = []
     truncated = False
     for doc in bundle.docs:
         truncated = truncated or doc.truncated
-        parsed = list(csv.reader(io.StringIO(doc.text)))
-        if rows and parsed:
-            rows.extend(parsed)
-        else:
-            rows.extend(parsed)
-    return rows, truncated
+        grids.append((doc.name, list(csv.reader(io.StringIO(doc.text)))))
+    return grids, truncated
 
 
 def _git(root: Path, args: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[str]:
@@ -916,12 +949,18 @@ def execute(request: LocalizeRequest) -> int:
         raise FileNotFoundError(f"Không thấy file `{source_rel}` trong commit.")
     tree = load_tree(source_path)
     skill = read_localize_skill(root)
-    bundle = fetch_sheet_docs(access_token_from_env(), request.link, "localize")
-    rows, truncated = bundle_rows(bundle)
-    result = match_strings(tree, rows, lang)
+    bundle = fetch_sheet_docs(access_token_from_env(), request.link, "localize", all_tabs=True)
+    grids, truncated = grids_from_bundle(bundle)
+    table, skipped = collect_sheet_rows(grids, lang)
+    result = match_rows(tree, table)
     output_path = source_path.with_name(output_filename(lang))
     output_rel = output_path.relative_to(root).as_posix()
     notice = sheet_notice(bundle.spreadsheet_title, truncated)
+    read_tabs = [name for name, _rows in grids if name not in skipped]
+    if read_tabs:
+        notice = f"{notice} Đã đọc tab: {', '.join(read_tabs)}.".strip()
+    if skipped:
+        notice = f"{notice} Bỏ qua tab không có cột EN/{lang}: {', '.join(skipped)}.".strip()
     if not result.jobs:
         publish_localize(
             lang,

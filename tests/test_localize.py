@@ -5,12 +5,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from check_wbs import parse_commit_message, rows_to_csv
+import check_wbs
+from check_wbs import fetch_sheet_docs, parse_commit_message, rows_to_csv
 from localize_text import (
     apply_translations,
     checked_mapping,
     choose_source,
+    collect_sheet_rows,
     draft_translation,
+    match_rows,
     match_strings,
     max_paragraph,
     output_filename,
@@ -75,6 +78,53 @@ class ParseLocalizeTest(unittest.TestCase):
         self.assertEqual(output_filename("pt"), "Lang-PT.json")
         self.assertEqual(output_filename("zh-cn"), "Lang-ZH-CN.json")
 
+    def test_fetch_reads_every_tab_even_when_url_has_gid(self):
+        import json
+        import urllib.parse
+
+        link = parse_localize_message(
+            "[localize-pt] localize: https://docs.google.com/spreadsheets/d/sheetId123/edit#gid=1217990677"
+        )
+        seen: list[str] = []
+
+        class FakeBody:
+            def __init__(self, payload):
+                self.payload = payload
+
+            def read(self):
+                return json.dumps(self.payload).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, traceback):
+                return False
+
+        def fake_urlopen(request, timeout=60):
+            seen.append(request.full_url)
+            if "/values/" in request.full_url:
+                return FakeBody({"values": [["EN", "PT"], ["Hello", "Olá"]]})
+            return FakeBody(
+                {
+                    "properties": {"title": "[2989_TR] Localization_All"},
+                    "sheets": [
+                        {"properties": {"sheetId": 1217990677, "title": "Common"}},
+                        {"properties": {"sheetId": 99, "title": "Taiko Rabbit_Base"}},
+                    ],
+                }
+            )
+
+        original = check_wbs.urllib.request.urlopen
+        check_wbs.urllib.request.urlopen = fake_urlopen
+        try:
+            bundle = fetch_sheet_docs("access-token", link.link, "localize", all_tabs=True)
+        finally:
+            check_wbs.urllib.request.urlopen = original
+        self.assertEqual([doc.name for doc in bundle.docs], ["Common", "Taiko Rabbit_Base"])
+        joined = urllib.parse.unquote(" ".join(seen))
+        self.assertIn("Common", joined)
+        self.assertIn("Taiko Rabbit_Base", joined)
+
 
 class MatchAndBreakTest(unittest.TestCase):
     def test_max_paragraph_uses_the_longest_source_line(self):
@@ -132,6 +182,70 @@ class MatchAndBreakTest(unittest.TestCase):
             result.jobs[0]["translation"],
             "Saldo insuficiente, recarregue para continuar.",
         )
+
+    def test_all_tabs_match_source_text_that_has_newlines(self):
+        common = [
+            ["No.", "Image", "Screen", "Type", "EN", "PT"],
+            [
+                "1",
+                "",
+                "",
+                "Text",
+                "Insufficient balance, please top up to continue.",
+                "Saldo insuficiente.",
+            ],
+        ]
+        taiko = [
+            ["#", "Image", "Screen", "Type", "EN", "", "PT", ""],
+            ["#", "", "", "", "Text", "Notes", "Text", "Notes"],
+            [
+                "49",
+                "",
+                "Popup Interactive Tutorial (Auto Mode)",
+                "Text",
+                "Select the number of autoplay rounds",
+                "",
+                "Selecione o número de rodadas do jogo automático",
+                "",
+            ],
+            [
+                "50",
+                "",
+                "Popup Interactive Tutorial (Auto Mode)",
+                "Text",
+                "Tick the checkbox to apply auto cash out",
+                "xuống hàng sau checkbox",
+                "Marque a caixa de seleção para ativar o saque automático",
+                "",
+            ],
+        ]
+        changelog = [["Ngày", "Nội dung"], ["1", "Sửa text"]]
+        table, skipped = collect_sheet_rows(
+            [("Common", common), ("Taiko Rabbit_Base", taiko), ("Changelog", changelog)],
+            "pt",
+        )
+        self.assertEqual(skipped, ["Changelog"])
+        result = match_rows(
+            {
+                "NO_MONEY": "Insufficient balance,\nplease top up to continue.",
+                "AUTO_PLAY_TUTORIAL": {
+                    "txt_SelectRound_Tooltip": "Select the number of\nautoplay rounds",
+                    "txt_SelectAuto_Tooltip": "Tick the checkbox to\napply auto cash out",
+                },
+            },
+            table,
+        )
+        by_path = {tuple(job["path"]): job for job in result.jobs}
+        tooltip = by_path[("AUTO_PLAY_TUTORIAL", "txt_SelectRound_Tooltip")]
+        self.assertEqual(
+            tooltip["translation"],
+            "Selecione o número de rodadas do jogo automático",
+        )
+        self.assertFalse(tooltip["specifiesLineBreak"])
+        cash_out = by_path[("AUTO_PLAY_TUTORIAL", "txt_SelectAuto_Tooltip")]
+        self.assertTrue(cash_out["specifiesLineBreak"])
+        self.assertIn("NO_MONEY", {job["path"][0] for job in result.jobs})
+        self.assertFalse(result.missed)
 
     def test_flat_match_when_sheet_has_no_break(self):
         rows = [["localizeTextEN", "PT"], ["Hello, world", "Olá, mundo"]]

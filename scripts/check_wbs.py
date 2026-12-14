@@ -1050,7 +1050,9 @@ def fetch_google_doc(access_token: str, link: SheetLink, kind: str) -> SheetBund
     return SheetBundle(title, docs)
 
 
-def fetch_sheet_docs(access_token: str, link: SheetLink, kind: str) -> SheetBundle:
+def fetch_sheet_docs(
+    access_token: str, link: SheetLink, kind: str, all_tabs: bool = False
+) -> SheetBundle:
     if link.kind == "doc":
         return fetch_google_doc(access_token, link, kind)
     meta_url = (
@@ -1079,7 +1081,7 @@ def fetch_sheet_docs(access_token: str, link: SheetLink, kind: str) -> SheetBund
         sheet_id = props.get("sheetId")
         if not isinstance(title, str) or not isinstance(sheet_id, int):
             continue
-        if link.gid is None or str(sheet_id) == link.gid:
+        if all_tabs or link.gid is None or str(sheet_id) == link.gid:
             chosen.append(title)
     if not chosen:
         raise RuntimeError(f"Không thấy tab gid={link.gid} trong Google Sheet.")
